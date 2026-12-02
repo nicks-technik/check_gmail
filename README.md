@@ -86,13 +86,44 @@ over IMAP using OAuth2 (XOAUTH2) — the same token-based authorization as
 
 ### Setup
 
-1.  **Create two OAuth 2.0 client IDs** in Google Cloud Console
-    (Desktop app type), one per Google account. Download each as JSON:
+1.  **Source account credentials** (reuse existing `credentials.json`)
 
-    - `credentials_source.json` — for the account you move **from**
-    - `credentials_dest.json`   — for the account you move **to**
+    The source account reuses the `credentials.json` file already used by
+    `main.py`. If you haven't created it yet:
 
-2.  **Configure `.env`**:
+    - Go to the [Google Cloud Console](https://console.cloud.google.com/).
+    - Create a new project (or select an existing one).
+    - Enable the **Gmail API** for the project.
+    - Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**.
+    - Choose **Desktop app** as the application type.
+    - Download the JSON and save it as `credentials.json` in the project root.
+
+2.  **Destination account credentials** (create `credentials_dest.json`)
+
+    You need a second OAuth 2.0 client ID for the destination Google
+    account. It does **not** have to be the same Google Cloud project —
+    you can use a different project or even a different Google account to
+    create it:
+
+    1.  Go to the [Google Cloud Console](https://console.cloud.google.com/).
+    2.  At the top of the page, click the **project selector** and choose
+        the project you want to use (or click **NEW PROJECT** to create
+        one, then give it a name and click **Create**).
+    3.  In the left-hand menu, go to **APIs & Services → Library**.
+    4.  Search for **Gmail API**, click it, and click **Enable**.
+    5.  In the left-hand menu, go to **APIs & Services → Credentials**.
+    6.  Click **Create credentials → OAuth client ID**.
+    7.  Under **Application type**, select **Desktop app**.
+    8.  Give it a name (e.g. "Gmail Move Destination") and click **Create**.
+    9.  A dialog shows your client ID and client secret. Click **Download
+        JSON** to save the file.
+    10. Rename the downloaded file to `credentials_dest.json` and place it
+        in the project root.
+
+    Repeat these steps if you ever need to regenerate the credentials
+    (e.g. after deleting `token_dest.json`).
+
+3.  **Configure `.env`**:
 
     ```bash
     cp .env.example .env
@@ -105,7 +136,7 @@ over IMAP using OAuth2 (XOAUTH2) — the same token-based authorization as
 
     All other Gmail Move options have sensible defaults.
 
-3.  **Authorize each account** on first run:
+4.  **Authorize each account** on first run:
 
     ```bash
     uv run gmail_move.py
@@ -113,7 +144,8 @@ over IMAP using OAuth2 (XOAUTH2) — the same token-based authorization as
 
     The script opens a browser window for each account to grant
     `https://mail.google.com/` scope (full IMAP access). Tokens are saved
-    to `token_source.json` and `token_dest.json`.
+    to `token_source.json` (source) and `token_dest.json` (destination).
+    You will need to sign in to each Google account in the browser.
 
 ### Dry run
 
