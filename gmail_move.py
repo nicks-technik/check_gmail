@@ -28,8 +28,9 @@ LOG_LEVEL = os.getenv("GMAIL_MOVE_LOG_LEVEL", "INFO")
 CONSOLE_LOG_LEVEL = os.getenv("GMAIL_MOVE_CONSOLE_LOG_LEVEL", "INFO")
 
 # Source account (Account A — emails are moved FROM here)
+# Reuses the project's existing credentials.json (same file as main.py).
 SOURCE_EMAIL = os.getenv("GMAIL_MOVE_SOURCE_EMAIL")
-SOURCE_CREDENTIALS = os.getenv("GMAIL_MOVE_SOURCE_CREDENTIALS", "credentials_source.json")
+SOURCE_CREDENTIALS = os.getenv("GMAIL_MOVE_SOURCE_CREDENTIALS", "credentials.json")
 SOURCE_TOKEN = os.getenv("GMAIL_MOVE_SOURCE_TOKEN", "token_source.json")
 
 # Destination account (Account B — emails are moved TO here)
