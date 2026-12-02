@@ -8,9 +8,10 @@ __pycache__/
 .venv
 
 # Credentials
-credentials.json
-token.json
+credentials*.json
+token*.json
 gmail_check.log
+gmail_move.log
 uv.lock
 .python-version
 .gemini/
