@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+
+- New `gmail_move.py` subprogram for moving emails between two Gmail
+  accounts over IMAP with XOAUTH2 authentication.
+- Duplicate detection by Message-ID to skip messages already in the
+  destination.
+- Verified copy flow: copy to destination, verify arrival, mark
+  `\\Deleted`, expunge from source.
+- Dry-run mode (`GMAIL_MOVE_DRY_RUN=true`) to preview moves without
+  changes.
+- Post-move reappearance monitoring with configurable delay.
+- All behaviour configurable via `GMAIL_MOVE_*` environment variables.
+
 ## [0.1.1] - 2026-12-02
 
 ### Fixed

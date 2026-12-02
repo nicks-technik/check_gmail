@@ -1,6 +1,6 @@
 [project]
 name = "check_gmail"
-version = "0.1.1"
+version = "0.2.0"
 description = "A tool to check for duplicate emails in Gmail."
 requires-python = ">=3.11.0"
 
