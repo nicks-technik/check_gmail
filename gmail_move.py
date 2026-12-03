@@ -41,7 +41,7 @@ DEST_TOKEN = os.getenv("GMAIL_MOVE_DEST_TOKEN", "token_dest.json")
 # Behaviour toggles
 DRY_RUN = os.getenv("GMAIL_MOVE_DRY_RUN", "false").lower() == "true"
 VERIFY_DELAY_SECONDS = int(os.getenv("GMAIL_MOVE_VERIFY_DELAY_SECONDS", "300"))
-FETCH_SLEEP = float(os.getenv("GMAIL_MOVE_FETCH_SLEEP", "0.5"))
+FETCH_SLEEP = float(os.getenv("GMAIL_MOVE_FETCH_SLEEP", "0"))
 PROCESS_SLEEP = float(os.getenv("GMAIL_MOVE_PROCESS_SLEEP", "0.1"))
 
 # Full mail access is required for IMAP read/write via XOAUTH2
@@ -175,22 +175,44 @@ def connect_imap(account_label, email, credentials_file, token_file):
 # ---------------------------------------------------------------------------
 # Message-ID helpers
 # ---------------------------------------------------------------------------
-def _extract_message_id(fetch_item):
-    """Extract the Message-ID value from a single IMAP FETCH response item."""
+def _parse_fetch_response(fetch_item):
+    """Parse UID and Message-ID from a single IMAP FETCH response item.
+
+    Returns (uid, message_id) or (None, None) if either cannot be found.
+    """
     if not isinstance(fetch_item, tuple):
-        return None
-    raw = fetch_item[1]
-    if isinstance(raw, bytes):
-        text = raw.decode("utf-8", errors="replace")
-    else:
-        text = str(raw)
+        return None, None
+
+    # Combine all text parts for parsing
+    parts = []
+    for part in fetch_item:
+        if isinstance(part, bytes):
+            parts.append(part.decode("utf-8", errors="replace"))
+        elif isinstance(part, str):
+            parts.append(part)
+    text = "\n".join(parts)
+
+    uid = None
+    msg_id = None
 
     for line in text.splitlines():
-        if line.lower().startswith("message-id:"):
-            value = line.split(":", 1)[1].strip()
-            # Strip surrounding angle brackets for comparison
-            return value.strip("<>")
-    return None
+        line_stripped = line.strip()
+        line_lower = line_stripped.lower()
+        if line_lower.startswith("uid "):
+            try:
+                uid = int(line_stripped.split(None, 1)[1])
+            except (IndexError, ValueError):
+                pass
+        elif line_lower.startswith("message-id:"):
+            value = line_stripped.split(":", 1)[1].strip()
+            msg_id = value.strip("<>")
+
+    return uid, msg_id
+
+
+# Batch size for FETCH requests — fetching 100 UIDs at once reduces
+# IMAP round trips by ~100x compared to one FETCH per message.
+FETCH_BATCH_SIZE = 100
 
 
 def fetch_message_ids(imap, folder):
@@ -209,16 +231,29 @@ def fetch_message_ids(imap, folder):
     logger.info(f"Found {len(uids)} messages in {folder}")
 
     message_ids = {}
-    for i, uid in enumerate(uids):
-        if (i + 1) % 25 == 0:
-            logger.info(f"  Scanned {i + 1}/{len(uids)} messages in {folder}...")
-        typ, fetch_data = imap.uid("FETCH", uid, "(BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])")
+    for i in range(0, len(uids), FETCH_BATCH_SIZE):
+        batch = uids[i:i + FETCH_BATCH_SIZE]
+        batch_str = ",".join(
+            uid.decode() if isinstance(uid, bytes) else str(uid) for uid in batch
+        )
+
+        scanned = min(i + FETCH_BATCH_SIZE, len(uids))
+        if scanned % 500 == 0 or scanned >= len(uids):
+            logger.info(f"  Scanned {scanned}/{len(uids)} messages in {folder}...")
+
+        # Request UID so we can map each Message-ID back to its UID
+        typ, fetch_data = imap.uid(
+            "FETCH", batch_str, "(UID BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])"
+        )
         if typ != "OK":
+            logger.warning(f"Batch FETCH failed for UIDs {batch_str[:50]}...")
             continue
+
         for item in fetch_data:
-            msg_id = _extract_message_id(item)
-            if msg_id:
+            uid, msg_id = _parse_fetch_response(item)
+            if uid is not None and msg_id:
                 message_ids[msg_id] = uid
+
         time.sleep(FETCH_SLEEP)
 
     logger.info(f"Collected {len(message_ids)} Message-IDs from {folder}")
