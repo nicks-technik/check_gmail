@@ -38,11 +38,6 @@ DEST_EMAIL = os.getenv("GMAIL_MOVE_DEST_EMAIL")
 DEST_CREDENTIALS = os.getenv("GMAIL_MOVE_DEST_CREDENTIALS", "credentials_dest.json")
 DEST_TOKEN = os.getenv("GMAIL_MOVE_DEST_TOKEN", "token_dest.json")
 
-# IMAP folders (Gmail uses "[Gmail]/All Mail" for the archive of all messages).
-# Do not include quotes — imaplib adds them automatically.
-SOURCE_FOLDER = os.getenv("GMAIL_MOVE_SOURCE_FOLDER", "[Gmail]/All Mail")
-DEST_FOLDER = os.getenv("GMAIL_MOVE_DEST_FOLDER", "[Gmail]/All Mail")
-
 # Behaviour toggles
 DRY_RUN = os.getenv("GMAIL_MOVE_DRY_RUN", "false").lower() == "true"
 VERIFY_DELAY_SECONDS = int(os.getenv("GMAIL_MOVE_VERIFY_DELAY_SECONDS", "300"))
@@ -53,6 +48,36 @@ PROCESS_SLEEP = float(os.getenv("GMAIL_MOVE_PROCESS_SLEEP", "0.1"))
 SCOPES = ["https://mail.google.com/"]
 IMAP_HOST = "imap.gmail.com"
 IMAP_PORT = 993
+
+
+def _strip_quotes(value):
+    """Strip surrounding quotes from an environment variable value.
+
+    Users may have copied folder names with quotes from old examples.
+    imaplib does not quote folder names automatically, so we add quotes
+    explicitly when sending IMAP commands.
+    """
+    if value is None:
+        return value
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+        return value[1:-1]
+    return value
+
+
+def _quote_folder(folder):
+    """Quote a folder name for use in IMAP commands.
+
+    IMAP mailbox names containing spaces or special characters must be
+    enclosed in double quotes. imaplib does not do this automatically.
+    """
+    return f'"{folder}"'
+
+
+# IMAP folders (Gmail uses "[Gmail]/All Mail" for the archive of all messages).
+# Do not include quotes — imaplib adds them automatically.
+SOURCE_FOLDER = _strip_quotes(os.getenv("GMAIL_MOVE_SOURCE_FOLDER", "[Gmail]/All Mail"))
+DEST_FOLDER = _strip_quotes(os.getenv("GMAIL_MOVE_DEST_FOLDER", "[Gmail]/All Mail"))
 
 
 # ---------------------------------------------------------------------------
@@ -99,16 +124,16 @@ def get_oauth_credentials(email, credentials_file, token_file, scopes):
             try:
                 creds.refresh(Request())
             except Exception as exc:
-                logger.warning(
-                    f"Token refresh failed for {email}: {exc}; re-authenticating..."
-                )
+                # Refresh failed (e.g. invalid_grant / revoked token).
+                # Fall through to the full OAuth flow below.
+                logger.warning(f"Token refresh failed for {email}: {exc}; re-authenticating...")
                 creds = None
         if not creds or not creds.valid:
             if not os.path.exists(credentials_file):
                 logger.error(
                     f"Credentials file '{credentials_file}' not found for {email}. "
                     "Create an OAuth 2.0 Desktop client in Google Cloud Console "
-                    "and download it as credentials_source.json / credentials_dest.json."
+                    "and download it as credentials.json / credentials_dest.json."
                 )
                 sys.exit(1)
             flow = InstalledAppFlow.from_client_secrets_file(credentials_file, scopes)
@@ -170,7 +195,7 @@ def _extract_message_id(fetch_item):
 
 def fetch_message_ids(imap, folder):
     """Return a dict mapping Message-ID -> UID for all messages in a folder."""
-    typ, _ = imap.select(folder)
+    typ, _ = imap.select(_quote_folder(folder))
     if typ != "OK":
         logger.error(f"Cannot select folder {folder}")
         return {}
@@ -236,14 +261,14 @@ def move_messages(source_imap, dest_imap, dry_run=False):
         logger.info(f"[{i}/{len(to_move)}] Copying Message-ID: {msg_id} (UID {uid})")
 
         # Step 1: COPY to destination
-        typ, _ = source_imap.uid("COPY", uid, DEST_FOLDER)
+        typ, _ = source_imap.uid("COPY", uid, _quote_folder(DEST_FOLDER))
         if typ != "OK":
             logger.error(f"COPY failed for UID {uid}: skipping")
             continue
 
         # Step 2: Verify the copy arrived in destination
         time.sleep(PROCESS_SLEEP)
-        typ, _ = dest_imap.select(DEST_FOLDER)
+        typ, _ = dest_imap.select(_quote_folder(DEST_FOLDER))
         if typ != "OK":
             logger.error(f"Cannot re-select destination folder after copy")
             continue
@@ -268,7 +293,7 @@ def move_messages(source_imap, dest_imap, dry_run=False):
         # Also expunge the All Mail folder specifically (Gmail keeps messages there)
         # We already selected All Mail as SOURCE_FOLDER, so one expunge covers it.
         # But select again to be safe in case the COPY changed the selected mailbox.
-        typ, _ = source_imap.select(SOURCE_FOLDER)
+        typ, _ = source_imap.select(_quote_folder(SOURCE_FOLDER))
         if typ == "OK":
             source_imap.expunge()
 
