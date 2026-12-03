@@ -50,6 +50,9 @@ This program uses the Gmail API to identify duplicate emails with the same subje
     9.  Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**.
     10. Under **Application type**, select **Desktop app**.
     11. Download the JSON and save it as `credentials.json` in the project root.
+        *   Google downloads the file with a default name like
+          `client_secret_XXXX.apps.googleusercontent.com.json` — rename it to
+          `credentials.json`.
 
     If you don't see "Desktop app" in step 10, make sure you completed the OAuth
     consent screen steps above first. See the Gmail Move setup section for a
@@ -143,6 +146,9 @@ The source account reuses the `credentials.json` file already used by `main.py`.
 4.  Give it a name (e.g. "Gmail Move Source") and click **Create**.
 5.  A dialog shows your client ID and client secret. Click **Download JSON**.
 6.  Save the file as `credentials.json` in the project root.
+    *   Google downloads the file with a default name like
+      `client_secret_XXXX.apps.googleusercontent.com.json` — rename it to
+      `credentials.json`.
 
 #### 2. Destination account credentials (create `credentials_dest.json`)
 
@@ -163,6 +169,9 @@ You need a second OAuth 2.0 client ID for the destination Google account. It doe
     JSON** to save the file.
 11. Rename the downloaded file to `credentials_dest.json` and place it
     in the project root.
+    *   Google downloads the file with a default name like
+      `client_secret_XXXX.apps.googleusercontent.com.json` — rename it to
+      `credentials_dest.json`.
 
 Repeat these steps if you ever need to regenerate the credentials
 (e.g. after deleting `token_dest.json`).
