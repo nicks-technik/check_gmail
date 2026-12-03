@@ -30,8 +30,32 @@ This program uses the Gmail API to identify duplicate emails with the same subje
 
 5.  **Set up Gmail API credentials:**
 
-    - Follow the instructions in the [Google Cloud documentation](https://developers.google.com/gmail/api/quickstart/python) to create a new project, enable the Gmail API, and download your `credentials.json` file.
-    - Place the `credentials.json` file in the root of this project.
+    Before creating credentials, you must configure the **OAuth consent screen**
+    in Google Cloud Console — without it, the "Desktop app" option will not
+    appear when you try to create an OAuth client ID:
+
+    1.  Go to the [Google Cloud Console](https://console.cloud.google.com/).
+    2.  Create a new project (or select an existing one).
+    3.  In the left-hand menu, go to **APIs & Services → OAuth consent screen**.
+    4.  Under **User type**, select **External** and click **Create**.
+    5.  Fill in **App name**, **User support email**, and **Developer contact
+        information** (your email). Click **Save and continue**.
+    6.  On the **Scopes** step, click **Add or remove scopes**, select
+        `.../auth/userinfo.email` and `.../auth/userinfo.profile`, click
+        **Add**, then **Save and continue**.
+    7.  On the **Test users** step, add your own email address and click
+        **Save and continue**.
+    8.  Go to **APIs & Services → Library**, search for **Gmail API**, click it,
+        and click **Enable**.
+    9.  Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**.
+    10. Under **Application type**, select **Desktop app**.
+    11. Download the JSON and save it as `credentials.json` in the project root.
+
+    If you don't see "Desktop app" in step 10, make sure you completed the OAuth
+    consent screen steps above first. See the Gmail Move setup section for a
+    detailed walkthrough with troubleshooting.
+
+    Place the `credentials.json` file in the root of this project.
 
 6.  **Configuration (Optional):**
 
@@ -86,44 +110,71 @@ over IMAP using OAuth2 (XOAUTH2) — the same token-based authorization as
 
 ### Setup
 
-1.  **Source account credentials** (reuse existing `credentials.json`)
+Before creating credentials, you must configure the **OAuth consent screen** in Google Cloud Console — without it, the "Desktop app" option will not appear when you try to create an OAuth client ID.
 
-    The source account reuses the `credentials.json` file already used by
-    `main.py`. If you haven't created it yet:
+#### Prerequisite: Configure the OAuth consent screen
 
-    - Go to the [Google Cloud Console](https://console.cloud.google.com/).
-    - Create a new project (or select an existing one).
-    - Enable the **Gmail API** for the project.
-    - Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**.
-    - Choose **Desktop app** as the application type.
-    - Download the JSON and save it as `credentials.json` in the project root.
+1.  Go to the [Google Cloud Console](https://console.cloud.google.com/).
+2.  At the top of the page, click the **project selector** and choose a project (or click **NEW PROJECT**, give it a name, and click **Create**).
+3.  In the left-hand menu, go to **APIs & Services → OAuth consent screen**.
+4.  Under **User type**, select **External** and click **Create**.
+5.  Fill in the required fields:
+    *   **App name**: e.g. "Gmail Move"
+    *   **User support email**: your email address
+    *   **Developer contact information**: your email address
+    *   Click **Save and continue**.
+6.  On the **Scopes** step, click **Add or remove scopes**, search for and select:
+    *   `.../auth/userinfo.email`
+    *   `.../auth/userinfo.profile`
+    *   Click **Add** and then **Save and continue**.
+7.  On the **Test users** step, click **Add users** and add the email address(es) of the Google account(s) you will use (source and/or destination). Click **Save and continue**.
+8.  Click **Back to dashboard**. The consent screen is now configured (it will show as "Testing" — that's fine for personal use).
 
-2.  **Destination account credentials** (create `credentials_dest.json`)
+Once the consent screen is set up, you can create OAuth client IDs.
 
-    You need a second OAuth 2.0 client ID for the destination Google
-    account. It does **not** have to be the same Google Cloud project —
-    you can use a different project or even a different Google account to
-    create it:
+#### 1. Source account credentials (reuse existing `credentials.json`)
 
-    1.  Go to the [Google Cloud Console](https://console.cloud.google.com/).
-    2.  At the top of the page, click the **project selector** and choose
-        the project you want to use (or click **NEW PROJECT** to create
-        one, then give it a name and click **Create**).
-    3.  In the left-hand menu, go to **APIs & Services → Library**.
-    4.  Search for **Gmail API**, click it, and click **Enable**.
-    5.  In the left-hand menu, go to **APIs & Services → Credentials**.
-    6.  Click **Create credentials → OAuth client ID**.
-    7.  Under **Application type**, select **Desktop app**.
-    8.  Give it a name (e.g. "Gmail Move Destination") and click **Create**.
-    9.  A dialog shows your client ID and client secret. Click **Download
-        JSON** to save the file.
-    10. Rename the downloaded file to `credentials_dest.json` and place it
-        in the project root.
+The source account reuses the `credentials.json` file already used by `main.py`. If you haven't created it yet:
 
-    Repeat these steps if you ever need to regenerate the credentials
-    (e.g. after deleting `token_dest.json`).
+1.  In Google Cloud Console, go to **APIs & Services → Credentials**.
+2.  Click **Create credentials → OAuth client ID**.
+3.  Under **Application type**, select **Desktop app**.
+    *   If you don't see "Desktop app" in the dropdown, make sure you completed the OAuth consent screen prerequisite above.
+4.  Give it a name (e.g. "Gmail Move Source") and click **Create**.
+5.  A dialog shows your client ID and client secret. Click **Download JSON**.
+6.  Save the file as `credentials.json` in the project root.
 
-3.  **Configure `.env`**:
+#### 2. Destination account credentials (create `credentials_dest.json`)
+
+You need a second OAuth 2.0 client ID for the destination Google account. It does **not** have to be the same Google Cloud project — you can use a different project or even a different Google account to create it:
+
+1.  Go to the [Google Cloud Console](https://console.cloud.google.com/).
+2.  At the top of the page, click the **project selector** and choose
+    the project you want to use (or click **NEW PROJECT** to create
+    one, then give it a name and click **Create**).
+3.  If this is a new project, complete the **OAuth consent screen** prerequisite above for this project too.
+4.  In the left-hand menu, go to **APIs & Services → Library**.
+5.  Search for **Gmail API**, click it, and click **Enable**.
+6.  In the left-hand menu, go to **APIs & Services → Credentials**.
+7.  Click **Create credentials → OAuth client ID**.
+8.  Under **Application type**, select **Desktop app**.
+9.  Give it a name (e.g. "Gmail Move Destination") and click **Create**.
+10. A dialog shows your client ID and client secret. Click **Download
+    JSON** to save the file.
+11. Rename the downloaded file to `credentials_dest.json` and place it
+    in the project root.
+
+Repeat these steps if you ever need to regenerate the credentials
+(e.g. after deleting `token_dest.json`).
+
+#### Troubleshooting: I don't see "Desktop app"
+
+*   **Missing OAuth consent screen**: You must complete the consent screen setup (steps above) before the "Desktop app" option appears.
+*   **Wrong menu**: Make sure you're in **APIs & Services → Credentials**, not **IAM & Admin → Service Accounts**.
+*   **Project selector**: Make sure you have a project selected at the top of the page — without a project, the Create credentials button may not show all options.
+*   **Browser**: If the dropdown still doesn't show "Desktop app", try refreshing the page or using a different browser.
+
+#### 3. Configure `.env`:
 
     ```bash
     cp .env.example .env
@@ -136,7 +187,7 @@ over IMAP using OAuth2 (XOAUTH2) — the same token-based authorization as
 
     All other Gmail Move options have sensible defaults.
 
-4.  **Authorize each account** on first run:
+#### 4. Authorize each account on first run:
 
     ```bash
     uv run gmail_move.py
