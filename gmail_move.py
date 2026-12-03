@@ -38,9 +38,10 @@ DEST_EMAIL = os.getenv("GMAIL_MOVE_DEST_EMAIL")
 DEST_CREDENTIALS = os.getenv("GMAIL_MOVE_DEST_CREDENTIALS", "credentials_dest.json")
 DEST_TOKEN = os.getenv("GMAIL_MOVE_DEST_TOKEN", "token_dest.json")
 
-# IMAP folders (Gmail uses "[Gmail]/All Mail" for the archive of all messages)
-SOURCE_FOLDER = os.getenv("GMAIL_MOVE_SOURCE_FOLDER", '"[Gmail]/All Mail"')
-DEST_FOLDER = os.getenv("GMAIL_MOVE_DEST_FOLDER", '"[Gmail]/All Mail"')
+# IMAP folders (Gmail uses "[Gmail]/All Mail" for the archive of all messages).
+# Do not include quotes — imaplib adds them automatically.
+SOURCE_FOLDER = os.getenv("GMAIL_MOVE_SOURCE_FOLDER", "[Gmail]/All Mail")
+DEST_FOLDER = os.getenv("GMAIL_MOVE_DEST_FOLDER", "[Gmail]/All Mail")
 
 # Behaviour toggles
 DRY_RUN = os.getenv("GMAIL_MOVE_DRY_RUN", "false").lower() == "true"

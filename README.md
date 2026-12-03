@@ -182,6 +182,7 @@ Repeat these steps if you ever need to regenerate the credentials
 *   **Wrong menu**: Make sure you're in **APIs & Services → Credentials**, not **IAM & Admin → Service Accounts**.
 *   **Project selector**: Make sure you have a project selected at the top of the page — without a project, the Create credentials button may not show all options.
 *   **Browser**: If the dropdown still doesn't show "Desktop app", try refreshing the page or using a different browser.
+*   **Folder name in `.env`**: Do not put quotes around folder names like `[Gmail]/All Mail`. `imaplib` adds quotes automatically. Use `GMAIL_MOVE_SOURCE_FOLDER=[Gmail]/All Mail` (without quotes).
 
 #### 3. Configure `.env`:
 
