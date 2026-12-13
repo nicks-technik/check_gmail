@@ -231,3 +231,44 @@ Gmail conversation threading as the cause.
 ```bash
 uv run gmail_move.py
 ```
+
+---
+
+## Gmail Analyze (`gmail_analyze_duplicates.py`)
+
+A third subprogram that analyzes two Gmail accounts for emails with the
+same Message-ID, without moving or modifying anything. Use this before
+running `gmail_move.py` to see how many messages already exist in both
+accounts.
+
+### What it does
+
+1. Authenticates to both Gmail accounts via IMAP (imap.gmail.com:993).
+2. Fetches all Message-IDs from the source All Mail folder.
+3. Fetches all Message-IDs from the destination All Mail folder.
+4. Compares the two sets and reports which Message-IDs exist in both
+   accounts (cross-account duplicates).
+5. Prints a summary: source count, destination count, duplicates, and
+   messages that exist only in one account.
+
+### When to use it
+
+Run this before `gmail_move.py` to understand the overlap between your
+two accounts. It tells you:
+
+- How many messages are already in both accounts (skipped by the move)
+- How many messages exist only in the source (would be moved)
+- How many messages exist only in the destination
+
+### Run
+
+```bash
+uv run gmail_analyze_duplicates.py
+```
+
+### Configuration
+
+The analyze script reuses the `GMAIL_MOVE_SOURCE_*` and
+`GMAIL_MOVE_DEST_*` environment variables from `.env`. Additional
+logging options are available via `GMAIL_ANALYZE_LOG_*` (see
+`.env.example`).
