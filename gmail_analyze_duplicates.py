@@ -6,8 +6,13 @@ fetches all Message-IDs from each account's All Mail folder, and reports
 which Message-IDs exist in both accounts (cross-account duplicates).
 
 This is read-only — no messages are moved, copied, or deleted.
+
+Usage:
+    uv run gmail_analyze_duplicates.py              # Summary only
+    uv run gmail_analyze_duplicates.py --list       # List all duplicate Message-IDs
 """
 
+import argparse
 import logging
 import os
 import sys
@@ -20,8 +25,6 @@ load_dotenv()
 from gmail_move import (  # noqa: E402
     connect_imap,
     fetch_message_ids,
-    get_oauth_credentials,
-    xoauth2_string,
 )
 
 # ---------------------------------------------------------------------------
@@ -67,6 +70,17 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 def main():
     """Find emails with the same Message-ID in both accounts."""
+    parser = argparse.ArgumentParser(
+        description="Find emails with the same Message-ID in two Gmail accounts."
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="List every duplicate Message-ID to screen and log file.",
+    )
+    args = parser.parse_args()
+    list_all = args.list
+
     # Validate required config
     missing = []
     if not SOURCE_EMAIL:
@@ -82,6 +96,8 @@ def main():
     logger.info("Mode: read-only — no messages will be moved or modified")
     logger.info(f"Source:      {SOURCE_EMAIL}")
     logger.info(f"Destination: {DEST_EMAIL}")
+    if list_all:
+        logger.info("Option: --list  (all duplicate Message-IDs will be printed)")
 
     # Connect to both accounts
     source_imap = connect_imap("source", SOURCE_EMAIL, SOURCE_CREDENTIALS, SOURCE_TOKEN)
@@ -103,7 +119,7 @@ def main():
         source_only = len(source_ids) - len(common_ids)
         dest_only = len(dest_ids) - len(common_ids)
 
-        # Report
+        # Report summary
         logger.info("\n" + "=" * 60)
         logger.info("DUPLICATE ANALYSIS RESULTS")
         logger.info("=" * 60)
@@ -115,18 +131,31 @@ def main():
         logger.info("=" * 60)
 
         if common_ids:
-            logger.info(f"\nFirst 20 duplicate Message-IDs:")
-            for i, mid in enumerate(sorted(common_ids)[:20]):
-                logger.info(f"  {i+1:3d}. {mid}")
-            if len(common_ids) > 20:
-                logger.info(f"  ... and {len(common_ids) - 20} more")
+            sorted_ids = sorted(common_ids)
+
+            # Print ALL duplicate Message-IDs to screen and log
+            print("\n" + "=" * 60)
+            print("ALL DUPLICATE MESSAGE-IDS (same in both accounts)")
+            print("=" * 60)
+            print(f"Total duplicates: {len(sorted_ids)}\n")
+
+            for i, mid in enumerate(sorted_ids, 1):
+                line = f"  {i:4d}. {mid}"
+                print(line)
+                logger.info(line)
+
+            print("=" * 60)
+            print(f"End of duplicate list ({len(sorted_ids)} entries).")
+            print("=" * 60 + "\n")
+
+            logger.info(f"\nLogged all {len(sorted_ids)} duplicate Message-IDs above.")
 
             percentage = (len(common_ids) / len(source_ids)) * 100
             logger.info(f"\n{percentage:.1f}% of source messages already exist in destination.")
 
             if source_only > 0:
                 logger.info(f"\n{source_only} message(s) in source are NOT yet in destination.")
-                logger.info("These would be moved if you run gmail_move.py without --dry-run.")
+                logger.info("These would be moved if you run gmail_move.py without dry-run.")
         else:
             logger.info("\nNo duplicate Message-IDs found between the two accounts.")
 
