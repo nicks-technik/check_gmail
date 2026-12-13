@@ -25,6 +25,7 @@ load_dotenv()
 from gmail_move import (  # noqa: E402
     connect_imap,
     fetch_message_ids,
+    list_folders,
 )
 
 # ---------------------------------------------------------------------------
@@ -104,6 +105,11 @@ def main():
     dest_imap = connect_imap("destination", DEST_EMAIL, DEST_CREDENTIALS, DEST_TOKEN)
 
     try:
+        # List folders for debugging
+        logger.info("\nListing available folders...")
+        list_folders(source_imap, SOURCE_EMAIL)
+        list_folders(dest_imap, DEST_EMAIL)
+
         # Fetch Message-IDs from destination first (for duplicate detection)
         logger.info(f"\nFetching Message-IDs from destination ({DEST_FOLDER})...")
         dest_ids = fetch_message_ids(dest_imap, DEST_FOLDER)

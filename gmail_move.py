@@ -145,6 +145,34 @@ def get_oauth_credentials(email, credentials_file, token_file, scopes):
     return creds
 
 
+def list_folders(imap, account_label=""):
+    """List all available IMAP folders for an account.
+
+    Useful for debugging folder name issues.
+    """
+    typ, data = imap.list()
+    if typ != "OK":
+        logger.error(f"Cannot list folders for {account_label}")
+        return []
+
+    folders = []
+    for item in data:
+        if isinstance(item, bytes):
+            item = item.decode("utf-8", errors="replace")
+        # IMAP LIST response: (flags) delimiter "name"
+        parts = item.split(' "', 1)
+        if len(parts) == 2:
+            name = parts[1].rstrip('"')
+            folders.append(name)
+        else:
+            folders.append(item)
+
+    logger.info(f"Available folders for {account_label}:")
+    for f in sorted(folders):
+        logger.info(f"  {f}")
+    return folders
+
+
 def xoauth2_string(email, access_token):
     """Build the XOAUTH2 authentication string for IMAP."""
     return f"user={email}\x01auth=Bearer {access_token}\x01\x01"
@@ -215,9 +243,30 @@ def _parse_fetch_response(fetch_item):
 FETCH_BATCH_SIZE = 100
 
 
+def _try_select_folder(imap, folder):
+    """Try to select a folder, attempting alternative name formats.
+
+    Gmail IMAP folder names can vary. Tries:
+    1. The folder name as-is (quoted)
+    2. Without the [Gmail]/ prefix (e.g. "All Mail")
+    3. With the [Gmail]/ prefix (e.g. "[Gmail]/All Mail")
+
+    Returns (typ, folder_used) or (None, None) if all attempts fail.
+    """
+    # Try the exact folder name first
+    for attempt_folder in {folder, folder.replace('[Gmail]/', ''), f'[Gmail]/{folder}'}:
+        if not attempt_folder:
+            continue
+        typ, _ = imap.select(_quote_folder(attempt_folder))
+        if typ == "OK":
+            return typ, attempt_folder
+
+    return None, None
+
+
 def fetch_message_ids(imap, folder):
     """Return a dict mapping Message-ID -> UID for all messages in a folder."""
-    typ, _ = imap.select(_quote_folder(folder))
+    typ, selected_folder = _try_select_folder(imap, folder)
     if typ != "OK":
         logger.error(f"Cannot select folder {folder}")
         return {}
